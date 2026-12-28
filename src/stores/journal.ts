@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import type { User } from '@supabase/supabase-js'
 import { initialJournal, type Journal, type Entry, type Plan, type Session } from '../utils/workout'
 import { loadRemote, sendRemote } from '../services/records'
-import { rows, mergePending, type Cache } from '../utils/records'
+import { supabase } from '../services/supabase'
+import { initialCache, mergePending, type Cache } from '../utils/records'
 
 type Status = 'loading' | 'local' | 'saving' | 'ready' | 'error' | 'setup' | 'import' | 'storage'
 type State = { journal: Journal; status: Status; user: User | null; cache: Cache | null }
@@ -32,7 +33,8 @@ function save(cache: Cache, status: Status) {
 }
 function failed(err: unknown) {
   const code = (err as { code?: string })?.code
-  useJournal.setState({ status: code === 'PGRST205' || code === '42P01' ? 'setup' : 'error' })
+  const setup = ['PGRST202', 'PGRST205', '42883', '42P01'].includes(code ?? '')
+  useJournal.setState({ status: setup ? 'setup' : 'error' })
 }
 function schedule() {
   window.clearTimeout(timer)
@@ -40,11 +42,11 @@ function schedule() {
 }
 export async function flush() {
   const { cache, user } = useJournal.getState()
-  if (!user || !cache?.pending.length || uploading) return
+  if (!supabase || !user || !cache?.pending.length || uploading) return
   uploading = true
   const token = generation
   try {
-    await sendRemote(user.id, cache)
+    await sendRemote(supabase, user.id, cache)
     if (token !== generation) return
     // Puede haber cambios más recientes mientras se sube el borrador.
     if (useJournal.getState().cache === cache) save({ ...cache, pending: [] }, 'ready')
@@ -58,7 +60,7 @@ export async function flush() {
 export function initialize(importLocal: boolean) {
   const { journal } = useJournal.getState()
   const initial = importLocal ? (read(null)?.journal ?? journal) : journal
-  save({ journal: initial, pending: rows(initial).map((r) => r.id) }, 'saving')
+  save(initialCache(initial), 'saving')
   schedule()
 }
 export async function openJournal(user: User | null) {
@@ -81,15 +83,19 @@ export async function openJournal(user: User | null) {
     return
   }
   try {
-    const records = await loadRemote(user.id)
+    if (!supabase) throw new Error('Falta la configuración de Supabase')
+    const remote = await loadRemote(supabase, user.id)
     if (token !== generation) return
-    if (!records.length && !local?.pending.length) {
-      if (read(null)) useJournal.setState({ status: 'import' })
+    if (!remote) {
+      if (local) {
+        save(initialCache(local.journal), 'saving')
+        schedule()
+      } else if (read(null)) useJournal.setState({ status: 'import' })
       else initialize(false)
       return
     }
     // Solo se reemplazan las filas que se editaron en este dispositivo.
-    const merged = mergePending(records, local, journal)
+    const merged = mergePending(remote, local)
     save(merged, merged.pending.length ? 'saving' : 'ready')
     if (merged.pending.length) schedule()
   } catch (err) {
@@ -112,8 +118,8 @@ function commit(change: Partial<Journal>, ids: string[]) {
   save({ journal: { ...journal, ...change }, pending }, user ? 'saving' : 'local')
   if (user) schedule()
 }
-export const updatePlan = (plan: Partial<Plan>) =>
-  commit({ plan: { ...useJournal.getState().journal.plan, ...plan } }, ['plan'])
+export const updatePlan = (plan: Partial<Omit<Plan, 'library'>>) =>
+  commit({ plan: { ...useJournal.getState().journal.plan, ...plan } }, Object.keys(plan))
 export const updateSession = (active: Session | null) => commit({ active }, ['active'])
 export function addEntry(entry: Entry, end = false) {
   const { entries } = useJournal.getState().journal

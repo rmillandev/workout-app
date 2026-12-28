@@ -1,35 +1,17 @@
-import { supabase } from './supabase'
-import { changes, type Row, type Cache } from '../utils/records'
-export async function loadRemote(user: string) {
-  const records: Row[] = []
-  const limit = 250
-  while (true) {
-    const { data, error } = await supabase!
-      .from('workout_entries')
-      .select('id,kind,payload')
-      .eq('user_id', user)
-      .order('id')
-      .range(records.length, records.length + limit - 1)
-    if (error) throw error
-    records.push(...data)
-    if (data.length < limit) return records
-  }
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { changes, type Cache } from '../utils/records.ts'
+import { decodeJournal, type Snapshot } from './relational.ts'
+
+export async function loadRemote(client: SupabaseClient, user: string) {
+  const { data, error } = await client.rpc('load_workout_journal', { p_user_id: user })
+  if (error) throw error
+  return data === null ? null : decodeJournal(data as Snapshot)
 }
-export async function sendRemote(user: string, cache: Cache) {
-  const { changed, removed } = changes(cache)
-  if (changed.length) {
-    const { error } = await supabase!.from('workout_entries').upsert(
-      changed.map((row) => ({ ...row, user_id: user })),
-      { onConflict: 'user_id,id' },
-    )
-    if (error) throw error
-  }
-  if (removed.length) {
-    const { error } = await supabase!
-      .from('workout_entries')
-      .delete()
-      .eq('user_id', user)
-      .in('id', removed)
-    if (error) throw error
-  }
+
+export async function sendRemote(client: SupabaseClient, user: string, cache: Cache) {
+  const { error } = await client.rpc('save_workout_changes', {
+    p_user_id: user,
+    p_changes: changes(cache),
+  })
+  if (error) throw error
 }

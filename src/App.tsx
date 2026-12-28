@@ -173,7 +173,7 @@ function Shell() {
           <div className="notice" role="alert">
             <p>
               {status === 'setup'
-                ? 'Falta ejecutar 001_workout.sql en el editor SQL de Supabase.'
+                ? 'Falta ejecutar 002_workout_relational.sql en el editor SQL de Supabase. Al terminar pulsa Reintentar.'
                 : status === 'storage'
                   ? 'El navegador no pudo guardar tus datos. Revisa el espacio y los permisos de almacenamiento.'
                   : 'No se pudo sincronizar. Revisa tu conexión.'}

@@ -12,7 +12,12 @@ export type Routine = {
   exercises: Target[]
 }
 export type Profile = { name: string; unit: Unit; rest: number; goal: number }
-export type Plan = { profile: Profile; routines: Routine[]; custom: Exercise[] }
+export type Plan = {
+  profile: Profile
+  routines: Routine[]
+  custom: Exercise[]
+  library?: { groups: string[]; exercises: Exercise[] }
+}
 export type Lift = { weight: string; reps: string; done: boolean }
 export type Block = Exercise & { sets: Lift[] }
 export type Session = {

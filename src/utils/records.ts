@@ -1,45 +1,79 @@
-import type { Entry, Journal, Plan, Session } from '../utils/workout'
+import type { Entry, Journal, Plan, Session } from './workout'
 
-export type Row = { id: string; kind: string; payload: Plan | { active: Session | null } | Entry }
 export type Cache = { journal: Journal; pending: string[] }
-
-export function rows(j: Journal): Row[] {
-  return [
-    { id: 'plan', kind: 'plan', payload: j.plan },
-    { id: 'active', kind: 'active', payload: { active: j.active } },
-    ...j.entries.map((payload) => ({ id: payload.id, kind: payload.kind, payload })),
-  ]
+type Changes = Partial<Pick<Plan, 'profile' | 'custom' | 'routines'>> & {
+  active?: Session | null
+  entries?: Entry[]
+  removed?: string[]
 }
-export function unpack(records: Row[], fallback: Journal): Journal {
-  const data: Journal = { plan: fallback.plan, active: null, entries: [] }
-  for (const row of records) {
-    if (row.kind === 'plan') data.plan = row.payload as Plan
-    else if (row.kind === 'active') data.active = (row.payload as { active: Session | null }).active
-    else data.entries.push(row.payload as Entry)
+
+const sections = new Set(['plan', 'profile', 'routines', 'custom', 'active'])
+export function initialCache(journal: Journal): Cache {
+  return { journal, pending: ['plan', 'active', ...journal.entries.map((e) => e.id)] }
+}
+
+// Se conserva la clave "plan" de los diarios locales anteriores y de la primera importación.
+function changedPlan(plan: Plan, dirty: Set<string>) {
+  const patch: Changes = {}
+  for (const key of ['profile', 'custom', 'routines'] as const) {
+    if (dirty.has('plan') || dirty.has(key)) Object.assign(patch, { [key]: plan[key] })
   }
-  data.entries.sort(
+  return patch
+}
+
+export function mergePending(remote: Journal, local: Cache | null): Cache {
+  if (!local?.pending.length) return { journal: remote, pending: [] }
+  const { journal, pending } = local
+  const dirty = new Set(pending)
+  const plan = { ...remote.plan, ...changedPlan(journal.plan, dirty) }
+  if (dirty.has('custom') || dirty.has('plan')) {
+    // El catálogo personal admite altas en varios dispositivos.
+    const names = new Set(plan.custom.map((e) => e.name))
+    plan.custom = [...plan.custom, ...remote.plan.custom.filter((e) => !names.has(e.name))]
+  }
+  const entries = [
+    ...journal.entries.filter((e) => dirty.has(e.id)),
+    ...remote.entries.filter((e) => !dirty.has(e.id)),
+  ].sort(
     (a, b) =>
       b.date.localeCompare(a.date) ||
       (b.kind === 'workout' ? b.start : 0) - (a.kind === 'workout' ? a.start : 0),
   )
-  return data
-}
-export function mergePending(remote: Row[], local: Cache | null, initial: Journal): Cache {
-  const pending = local?.pending ?? []
-  const dirty = new Set(pending)
-  const merged = remote.filter((row) => !dirty.has(row.id))
-  if (local) merged.push(...rows(local.journal).filter((row) => dirty.has(row.id)))
-  return { journal: unpack(merged, initial), pending }
+  return {
+    journal: { plan, active: dirty.has('active') ? journal.active : remote.active, entries },
+    pending,
+  }
 }
 
-export function changes(cache: Cache) {
-  const byId = new Map(rows(cache.journal).map((row) => [row.id, row]))
-  const changed: Row[] = []
-  const removed: string[] = []
-  for (const id of cache.pending) {
-    const row = byId.get(id)
-    if (row) changed.push(row)
-    else removed.push(id)
+// Un campo en blanco o a medio escribir puede estar en un borrador, nunca en una serie finalizada.
+function draftForSync(s: Session | null) {
+  if (!s) return null
+  return {
+    ...s,
+    exercises: s.exercises.map((ex) => ({
+      ...ex,
+      sets: ex.sets.map((set) => {
+        if (set.done) return set
+        const weight = Number(set.weight)
+        const reps = Number(set.reps)
+        return {
+          weight: set.weight !== '' && weight >= 0 && weight <= 9999 ? String(weight) : '',
+          reps: Number.isInteger(reps) && reps > 0 && reps <= 999 ? String(reps) : '',
+          done: false,
+        }
+      }),
+    })),
   }
-  return { changed, removed }
+}
+
+export function changes({ journal, pending }: Cache): Changes {
+  const dirty = new Set(pending)
+  const patch = changedPlan(journal.plan, dirty)
+  if (dirty.has('active')) patch.active = draftForSync(journal.active)
+  const ids = new Set(pending.filter((id) => !sections.has(id)))
+  if (ids.size) {
+    patch.entries = journal.entries.filter((e) => ids.delete(e.id))
+    if (ids.size) patch.removed = [...ids]
+  }
+  return patch
 }

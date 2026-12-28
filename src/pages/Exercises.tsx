@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Dumbbell, Plus, Search } from 'lucide-react'
-import { catalog, groups, normalize, type Exercise } from '../utils/workout'
+import { catalog, groups as localGroups, normalize, type Exercise } from '../utils/workout'
 import { useJournal, updatePlan } from '../stores/journal'
 import { Heading, Modal } from '../components/UI'
 
@@ -11,12 +11,13 @@ export default function Exercises({
   pick?: (e: Exercise) => void
   exclude?: string[]
 }) {
-  const custom = useJournal((s) => s.journal.plan.custom)
+  const { custom, library } = useJournal((s) => s.journal.plan)
+  const groups = library?.groups ?? localGroups
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('')
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
-  const all = [...custom, ...catalog]
+  const all = [...custom, ...(library?.exercises ?? catalog)]
   const matches = all.filter(
     (e) =>
       (!group || e.group === group) &&

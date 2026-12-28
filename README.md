@@ -1,6 +1,6 @@
 # Workout
 
-Diario de entrenamiento con React, TypeScript, Vite, Tailwind CSS y Supabase. Puedes probar todo el registro en modo local antes de crear la tabla. Las cinco rutinas iniciales son plantillas editables. El historial empieza vacío.
+Diario de entrenamiento con React, TypeScript, Vite, Tailwind CSS y Supabase. Puedes probar todo el registro en modo local antes de crear las tablas. Las cinco rutinas iniciales son plantillas editables. El historial empieza vacío.
 
 ## Ejecución local
 
@@ -11,14 +11,31 @@ El modo local guarda el diario en el navegador de ese dispositivo. Usa siempre l
 ## Activar Supabase
 
 1. Comprueba que `.env.local` esté junto a `package.json` y tenga los dos nombres de [.env.example](.env.example). Usa la URL del proyecto Workout y su clave pública `sb_publishable_…`. No pongas contraseñas ni claves secretas en Vite. Reinicia el servidor si modificas el archivo.
-2. En el proyecto **workout-app** abre **SQL Editor → New query**. Copia todo [001_workout.sql](supabase/migrations/001_workout.sql) y pulsa **Run** una sola vez en una base nueva. Al final debes ver `rls = true`, `anon_read = false` y `can_save = true`.
+2. En el proyecto **workout-app** abre **SQL Editor → New query** con el rol predeterminado `postgres`. Copia el contenido completo de [002_workout_relational.sql](supabase/migrations/002_workout_relational.sql) y pulsa **Run** una sola vez. El script funciona tanto en una base nueva como sobre la versión anterior. El resultado debe mostrar **11 filas**, todas con `rls = true`, `anon_read = false` y `account_read = true`.
 3. En **Authentication → URL Configuration → Redirect URLs** incluye el origen que estés usando, por ejemplo `http://localhost:5173` o `http://localhost:5182`. Agrega la URL de producción cuando publiques.
 4. En Workout pulsa **Modo local → Crear cuenta**. Usa correo y contraseña y confirma el correo si se solicita. Si ya tienes una cuenta en este proyecto, usa **Iniciar sesión**.
 5. Si la cuenta está vacía y ya guardaste cambios locales, elige **Importar mis datos** para copiarlos o **Empezar de cero** para crear un diario independiente. El perfil local se mantiene aparte al salir. Haz la importación en el navegador en que entrenaste.
 
-La tabla `public.workout_entries` tiene clave compuesta por usuario e identificador. Las políticas RLS permiten que cada usuario autenticado gestione sus propias filas. El plan almacena el perfil, las rutinas y los ejercicios personalizados. El borrador y cada registro de gimnasio, trote o medidas ocupan filas independientes. Las sesiones guardan los ejercicios y las series tal como se hicieron.
+Si ya usabas la tabla anterior, deja que termine la sincronización y cierra las pestañas de la versión antigua antes de ejecutar el SQL. Si existe `public.workout_entries`, el script copia sus datos y mueve la tabla original a `workout_archive.workout_entries`. Solo queda disponible para administración. Una falla durante la conversión revierte la transacción. El archivo `001_workout.sql` bajo `tests/fixtures` se usa exclusivamente en las pruebas. Para una instalación nueva basta el archivo 002.
 
-Al abrir el diario con una cuenta se consulta Supabase. Los cambios se guardan primero en el navegador y se envían después. Si la conexión falla, usa **Reintentar** o vuelve a abrir la aplicación al recuperar internet. Evita editar el mismo plan o la misma sesión en dos dispositivos a la vez. Prevalece la última escritura de cada fila. Espera a ver **Sincronizado** antes de cambiar de dispositivo. En cada navegador queda una copia local por usuario.
+Si dejaste la app abierta con el aviso de que falta la migración, pulsa **Reintentar** después de ejecutar el SQL. Para comprobar la conexión, inicia sesión, cambia tu meta semanal, espera a ver **Sincronizado** y vuelve a cargar la página. En el editor de tablas de Supabase verás la preferencia en `profiles.weekly_goal`.
+
+## Modelo relacional
+
+| Tablas | Datos |
+| --- | --- |
+| `profiles` | Perfil asociado a `auth.users`, unidad de peso, descanso y meta semanal |
+| `muscle_groups`, `exercises` | Nueve grupos, 42 ejercicios compartidos de solo lectura y ejercicios privados por cuenta |
+| `routines`, `routine_days`, `routine_exercises` | Plantillas, días de la semana (lunes = 0), orden, series y repeticiones objetivo |
+| `workouts`, `workout_exercises`, `workout_sets` | Una sesión en curso como máximo por cuenta, sesiones finalizadas y detalle de cada serie |
+| `body_measurements` | Peso, cintura, pecho y brazo |
+| `running_sessions` | Distancia, duración y notas de cada trote |
+
+Las políticas RLS separan los datos de cada cuenta. Al borrar una rutina se conservan sus sesiones y se desvincula la plantilla. Al eliminar una sesión se eliminan también sus ejercicios y series. Cada serie pertenece a un ejercicio concreto de una sesión.
+
+La app llama a `load_workout_journal` para leer los datos y a `save_workout_changes` para aplicar los cambios en una transacción con los permisos de quien inició sesión. El JSON se usa para el intercambio con la API. Los datos se almacenan en columnas relacionales.
+
+Los cambios se guardan primero en el navegador y se envían después. Si la conexión falla, usa **Reintentar** o vuelve a abrir la aplicación al recuperar internet. Evita editar las rutinas o una misma sesión en dos dispositivos a la vez. La lista de rutinas se sincroniza en conjunto y prevalece la última escritura. Espera a ver **Sincronizado** antes de cambiar de dispositivo. En cada navegador queda una copia local por usuario.
 
 ## Entrenar
 
@@ -38,7 +55,7 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-Las pruebas usan datos en memoria. PGlite ejecuta la migración en PostgreSQL local, simula los roles y el identificador de Supabase Auth y verifica el aislamiento de dos cuentas. No requiere credenciales ni accede al proyecto real.
+Las pruebas usan PGlite para ejecutar el SQL en PostgreSQL local con roles simulados de Supabase Auth. Verifican la instalación nueva, la migración desde la tabla anterior, el aislamiento de dos cuentas, la recuperación del borrador y el envío de cambios con el SDK de Supabase. El transporte de prueba dirige las llamadas a la base en memoria. No requiere credenciales ni accede al proyecto real.
 
 Publica el contenido de `dist` en un sitio HTTPS con redirección de las rutas de la aplicación a `/index.html`. Para instalar en el móvil, abre el menú del navegador y usa **Instalar aplicación** o **Agregar a pantalla de inicio**. La versión de producción prepara una caché de la interfaz al cargarla por primera vez. Las respuestas de Supabase quedan fuera de esa caché. El registro y el acceso inicial a una cuenta requieren conexión.
 
