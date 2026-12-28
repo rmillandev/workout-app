@@ -50,7 +50,7 @@ function schedule() {
 }
 export async function flush() {
   const { cache, user } = useJournal.getState()
-  if (!supabase || !user || !cache?.pending.length || uploading) return
+  if (!supabase || !user || !cache?.pending.length || uploading || !navigator.onLine) return
   uploading = true
   const token = generation
   try {

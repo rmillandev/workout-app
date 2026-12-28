@@ -1,13 +1,23 @@
 {
-  "name":"Workout · Diario de entrenamiento",
-  "short_name":"Workout",
-  "display":"standalone",
-  "start_url":"/",
-  "background_color":"#0e0e11",
-  "theme_color":"#0e0e11",
-  "lang":"es",
-  "icons":[
-    {"src":"/icon-192.png","sizes":"192x192","type":"image/png"},
-    {"src":"/icon-512.png","sizes":"512x512","type":"image/png"}
+  "id": "/",
+  "name": "Workout · Diario de entrenamiento",
+  "short_name": "Workout",
+  "description": "Organiza tus rutinas, registra cada serie y sigue tu progreso en el gimnasio y al correr.",
+  "lang": "es",
+  "categories": ["fitness", "sports"],
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0d10",
+  "theme_color": "#0d0d10",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Mis rutinas", "url": "/rutinas" },
+    { "name": "Historial", "url": "/historial" },
+    { "name": "Progreso", "url": "/progreso" }
   ]
 }

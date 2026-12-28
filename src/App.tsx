@@ -13,6 +13,7 @@ import {
   ChartNoAxesCombined,
   ChevronDown,
   CloudCheck,
+  CloudOff,
   Dumbbell,
   History as HistoryIcon,
   House,
@@ -22,6 +23,7 @@ import { close, show, useOverlay } from './stores/overlay'
 import { closeJournal, flush, initialize, openJournal, retry, useJournal } from './stores/journal'
 import { dateKey } from './utils/workout'
 import { supabase } from './services/supabase'
+import { usePwa } from './services/pwa'
 import { Confirm } from './components/UI'
 import Home from './pages/Home'
 import Routines, { RoutineDetail, RoutineEditor } from './pages/Routines'
@@ -78,6 +80,7 @@ function Dialogs() {
 }
 
 function Shell() {
+  const online = usePwa((s) => s.online)
   const {
     user,
     status,
@@ -98,6 +101,7 @@ function Shell() {
     return () => window.clearInterval(timer)
   }, [])
   const problem = status === 'error' || status === 'setup' || status === 'storage'
+  const offline = !online && cache && status !== 'storage' && status !== 'setup'
   if (!user || status === 'loading')
     return (
       <p className="centered" role="status">
@@ -143,12 +147,18 @@ function Shell() {
             <button
               className="cloud"
               onClick={() => show('profile')}
-              aria-label="Estado de la cuenta"
+              aria-label={offline ? 'Mi perfil, sin conexión' : 'Estado de la cuenta'}
               disabled={problem && !cache}
             >
-              <CloudCheck size={19} />
+              {offline ? <CloudOff size={19} /> : <CloudCheck size={19} />}
               <span>
-                {status === 'saving' ? 'Guardando…' : problem ? 'Pendiente' : 'Sincronizado'}
+                {offline
+                  ? 'Sin conexión'
+                  : status === 'saving'
+                    ? 'Guardando…'
+                    : problem
+                      ? 'Pendiente'
+                      : 'Sincronizado'}
               </span>
             </button>
             <button
@@ -164,7 +174,13 @@ function Shell() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="shell">
-        {problem && (
+        {offline && (
+          <p className="mb-4 text-sm" role="status">
+            Sin conexión. Puedes seguir entrenando. Tus cambios se guardan en este dispositivo y se
+            sincronizarán al volver a conectarte.
+          </p>
+        )}
+        {problem && !offline && (
           <div className="notice" role="alert">
             <p>
               {status === 'setup'
@@ -209,6 +225,7 @@ function Shell() {
 
 export default function App() {
   const [access, setAccess] = useState<Access>({ screen: 'checking' })
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const stop = watchSession(supabase, (next) => {
       close()
@@ -217,7 +234,8 @@ export default function App() {
       setAccess(next)
     })
     const reconnect = () => {
-      if (useJournal.getState().status === 'error') retry()
+      const { status } = useJournal.getState()
+      if (status === 'error' || status === 'saving') retry()
     }
     window.addEventListener('online', reconnect)
     window.addEventListener('pagehide', flush)
@@ -226,7 +244,13 @@ export default function App() {
       window.removeEventListener('online', reconnect)
       window.removeEventListener('pagehide', flush)
     }
-  }, [])
+  }, [attempt])
+  useEffect(() => {
+    if (access.screen !== 'unavailable') return
+    const retryAccess = () => setAttempt((n) => n + 1)
+    window.addEventListener('online', retryAccess)
+    return () => window.removeEventListener('online', retryAccess)
+  }, [access.screen])
   const checking = (
     <p role="status" className="centered">
       Comprobando sesión…
@@ -238,7 +262,7 @@ export default function App() {
       <main className="centered panel">
         <h1>Conexión pendiente</h1>
         <p className="my-5">No se pudo verificar tu sesión. Revisa tu conexión a internet.</p>
-        <button className="btn" onClick={() => window.location.reload()}>
+        <button className="btn" onClick={() => setAttempt((n) => n + 1)}>
           Reintentar
         </button>
         <SignOut />

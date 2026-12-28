@@ -1,5 +1,6 @@
 import { UserRound } from 'lucide-react'
 import { Modal } from '../components/UI'
+import { InstallApp } from '../components/InstallApp'
 import { SignOut } from './SignOut'
 import { useJournal, updatePlan } from '../stores/journal'
 import { close } from '../stores/overlay'
@@ -67,7 +68,8 @@ export function Profile() {
           Guardar cambios
         </button>
       </form>
-      <div className="mt-5">
+      <div className="profile-actions">
+        <InstallApp />
         <SignOut />
       </div>
     </Modal>

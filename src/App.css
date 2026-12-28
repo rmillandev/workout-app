@@ -101,6 +101,56 @@ main.shell {
 .welcome {
   margin-bottom: 26px;
 }
+.profile-actions {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.install-app {
+  display: grid;
+  gap: 8px;
+}
+.access-content .install-app {
+  margin-top: 18px;
+  justify-items: center;
+  text-align: center;
+}
+.install-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  width: fit-content;
+  padding: 8px 17px;
+  border: 1px solid #3b3b44;
+  border-radius: 24px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #e1dfe8;
+}
+.install-button svg {
+  color: var(--accent);
+}
+.install-button:hover {
+  background: var(--raised);
+}
+.install-steps {
+  display: grid;
+  gap: 22px;
+  text-align: left;
+}
+.install-steps li {
+  display: flex;
+  gap: 14px;
+}
+.install-steps p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
 @media (max-width: 1100px) {
   .cloud span {
     display: none;

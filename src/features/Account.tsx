@@ -5,6 +5,8 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { AuthError } from '@supabase/supabase-js'
 import { supabase } from '../services/supabase'
+import { usePwa } from '../services/pwa'
+import { InstallApp } from '../components/InstallApp'
 import { SignOut } from './SignOut'
 import '../styles/account.css'
 
@@ -41,6 +43,7 @@ const emailSchema = z.string().trim().pipe(z.email('Escribe un correo válido.')
 const newPassword = z.string().min(8, 'Usa al menos 8 caracteres.')
 
 export function Account({ recovery }: { recovery: boolean }) {
+  const online = usePwa((s) => s.online)
   const [mode, setMode] = useState<Mode>(recovery ? 'reset' : 'login')
   const [visible, setVisible] = useState(false)
   const [message, setMessage] = useState('')
@@ -73,7 +76,7 @@ export function Account({ recovery }: { recovery: boolean }) {
     setMode(next)
   }
   const submit = handleSubmit(async ({ email, password }) => {
-    if (!supabase || isSubmitting) return
+    if (!supabase || isSubmitting || !online) return
     setError('')
     setMessage('')
     try {
@@ -202,7 +205,10 @@ export function Account({ recovery }: { recovery: boolean }) {
                 No se puede iniciar sesión. Revisa la configuración de Supabase en .env.local.
               </p>
             )}
-            <button className="btn" type="submit" disabled={isSubmitting || !supabase}>
+            {!online && (
+              <p role="status">Sin conexión. Vuelve a conectarte para acceder a tu cuenta.</p>
+            )}
+            <button className="btn" type="submit" disabled={isSubmitting || !supabase || !online}>
               {isSubmitting ? 'Un momento…' : action}
               <ArrowRight size={19} />
             </button>
@@ -232,6 +238,7 @@ export function Account({ recovery }: { recovery: boolean }) {
               </>
             )}
           </div>
+          {mode === 'login' && <InstallApp />}
         </div>
       </section>
     </main>

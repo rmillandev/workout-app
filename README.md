@@ -49,17 +49,37 @@ Los cambios se guardan primero en el navegador y se envían después. Si la cone
 - En **Historial**, elige una fecha para ver sus registros. En **Progreso** compara el peso máximo de cada ejercicio, el volumen por sesión (suma de peso por repeticiones), el peso corporal y las distancias de trote.
 - El trote se registra manualmente. Puedes pegar el enlace de Strava en las notas. No se importa ninguna actividad externa ni se suma a la meta de gimnasio.
 
+## Instalar Workout como PWA
+
+Abre Workout en el navegador del dispositivo y pulsa **Instalar Workout** en el login o en **Mi perfil**. Si el navegador ofrece la instalación directa, confirma la solicitud. Si aparece la guía, sigue las instrucciones de tu dispositivo.
+
+- En Android, abre el menú de Chrome y elige **Agregar a la pantalla principal → Instalar**.
+- En iPhone o iPad, usa **Compartir → Agregar a la pantalla de inicio** en Safari. Activa **Abrir como app web** si aparece y pulsa **Agregar**.
+- En el computador, busca el icono de instalación en la barra de direcciones o la opción de instalar en el menú de Chrome o Edge.
+
+Al abrir Workout desde su icono, la app usa una ventana independiente y oculta el botón de instalación. En los dispositivos compatibles, el menú del icono permite abrir directamente Rutinas, Historial o Progreso. Estos accesos también requieren iniciar sesión.
+
+### Conexión y actualizaciones
+
+La primera carga requiere internet. La versión de producción guarda la interfaz, las fuentes y las imágenes en una caché por versión. El service worker excluye las respuestas de Supabase. Si pierdes conexión con el diario abierto, puedes seguir entrenando. Workout conserva los cambios en este dispositivo y reintenta el envío al recuperar la conexión. Espera a ver **Sincronizado** antes de cambiar de dispositivo.
+
+Abrir o recargar Workout sin conexión permite ver la interfaz. Para entrar en el diario, Supabase tiene que verificar la sesión en línea. Si aparece una versión antigua o el aviso de actualización, termina tu entrenamiento, cierra todas las ventanas y pestañas de Workout y vuelve a abrir la app.
+
 ## Pruebas y distribución
 
 ```powershell
 npm.cmd test
 npm.cmd run lint
 npm.cmd run build
-npm.cmd run preview
+npm.cmd run preview -- --port 4182 --strictPort
 ```
 
 Las pruebas de acceso simulan las respuestas de Supabase Auth al iniciar, restaurar y cerrar sesión, cambiar de cuenta y recuperar la contraseña. Las pruebas de base de datos usan PGlite para ejecutar el SQL en PostgreSQL local con roles simulados. Verifican la instalación nueva, la migración desde la tabla anterior, el aislamiento de dos cuentas, la recuperación del borrador y el envío de cambios con el SDK de Supabase. Las pruebas no requieren credenciales ni acceden al proyecto real.
 
-Publica el contenido de `dist` en un sitio HTTPS con redirección de las rutas de la aplicación a `/index.html`. Para instalar en el móvil, abre el menú del navegador y usa **Instalar aplicación** o **Agregar a pantalla de inicio**. La versión de producción prepara una caché de la interfaz al cargarla por primera vez. Las respuestas de Supabase quedan fuera de esa caché. Si pierdes conexión con el diario abierto, puedes seguir registrando cambios. Espera a recuperar internet antes de recargar.
+Las pruebas de la PWA comprueban el manifiesto, los iconos, el flujo de instalación simulado, las rutas disponibles sin red y las exclusiones de la caché.
+
+Para probar la PWA en este equipo, abre `http://localhost:4182` después de compilar. El comando `npm.cmd run build` genera `dist/sw.js` en el paso `postbuild`. El servidor de desarrollo evita registrar el service worker para que los cambios de código aparezcan al instante.
+
+Para instalarla desde el teléfono, publica el contenido de `dist` en la raíz de un sitio HTTPS. Sirve `/sw.js` y `/manifest.webmanifest` como archivos estáticos, permite revalidar `/sw.js` y dirige las rutas de la aplicación a `/index.html`. Agrega el origen HTTPS a las URL de redirección de Supabase. La dirección `localhost` del computador solo funciona en ese equipo.
 
 Las fotos, su procedencia y las instrucciones de generación están en [docs/imagenes.md](docs/imagenes.md).
