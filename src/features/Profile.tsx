@@ -1,8 +1,8 @@
-import { Cloud, LogOut, UserRound } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { Modal } from '../components/UI'
-import { supabase } from '../services/supabase'
+import { SignOut } from './SignOut'
 import { useJournal, updatePlan } from '../stores/journal'
-import { show, close } from '../stores/overlay'
+import { close } from '../stores/overlay'
 import type { Unit } from '../utils/workout'
 export function Profile() {
   const {
@@ -17,7 +17,7 @@ export function Profile() {
     <Modal title="Mi perfil" close={close}>
       <div className="flex gap-3 items-center mb-5">
         <UserRound />
-        <p>{user ? user.email : 'Modo local · Solo en este navegador'}</p>
+        <p>{user?.email}</p>
       </div>
       <form
         onSubmit={(e) => {
@@ -68,24 +68,7 @@ export function Profile() {
         </button>
       </form>
       <div className="mt-5">
-        {user ? (
-          <>
-            <button
-              className="text-btn"
-              disabled={!!cache?.pending.length}
-              onClick={() => void supabase?.auth.signOut({ scope: 'local' })}
-            >
-              <LogOut size={18} />
-              Cerrar sesión
-            </button>
-            {!!cache?.pending.length && <small>Espera a que se sincronicen los cambios.</small>}
-          </>
-        ) : (
-          <button className="btn secondary w-full" onClick={() => show('auth')}>
-            <Cloud size={19} />
-            Iniciar sesión o crear cuenta
-          </button>
-        )}
+        <SignOut />
       </div>
     </Modal>
   )

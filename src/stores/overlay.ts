@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import type { Entry, Routine } from '../utils/workout'
 type Dialog =
   | 'profile'
-  | 'auth'
   | 'run'
   | 'measure'
   | 'new'

@@ -1,20 +1,23 @@
 # Workout
 
-Diario de entrenamiento con React, TypeScript, Vite, Tailwind CSS y Supabase. Puedes probar todo el registro en modo local antes de crear las tablas. Las cinco rutinas iniciales son plantillas editables. El historial empieza vacío.
+Diario de entrenamiento con React, TypeScript, Vite, Tailwind CSS y Supabase. Todas las rutas requieren una cuenta de Workout. Las cinco rutinas iniciales son plantillas editables. El historial empieza vacío.
 
 ## Ejecución local
 
 Con Node 24, desde la raíz del proyecto en PowerShell, usa `npm.cmd ci` si todavía no tienes las dependencias y `npm.cmd run dev` para iniciar la aplicación. Abre la dirección que indique Vite y presiona Ctrl+C para detenerlo.
 
-El modo local guarda el diario en el navegador de ese dispositivo. Usa siempre la misma dirección y puerto. Borrar los datos del sitio borra el diario local.
+## Acceso a Workout
+
+Inicia sesión con tu correo y contraseña. Si aún no tienes cuenta en este proyecto, pulsa **Crear cuenta**, elige una contraseña de al menos 8 caracteres y confirma el correo si se solicita. Para cambiar una contraseña olvidada, pulsa **¿Olvidaste tu contraseña?**, abre el enlace del correo y guarda la contraseña nueva.
+
+El navegador recuerda la sesión. Al abrir o recargar la app, Workout necesita conexión para verificarla con Supabase antes de mostrar el diario, incluso si visitas directamente el historial. Para volver al login, pulsa tu avatar y elige **Mi perfil → Cerrar sesión**. El cierre se aplica a este navegador y conserva la copia local de la cuenta para sincronizar cambios pendientes cuando vuelvas a entrar.
 
 ## Activar Supabase
 
 1. Comprueba que `.env.local` esté junto a `package.json` y tenga los dos nombres de [.env.example](.env.example). Usa la URL del proyecto Workout y su clave pública `sb_publishable_…`. No pongas contraseñas ni claves secretas en Vite. Reinicia el servidor si modificas el archivo.
 2. En el proyecto **workout-app** abre **SQL Editor → New query** con el rol predeterminado `postgres`. Copia el contenido completo de [002_workout_relational.sql](supabase/migrations/002_workout_relational.sql) y pulsa **Run** una sola vez. El script funciona tanto en una base nueva como sobre la versión anterior. El resultado debe mostrar **11 filas**, todas con `rls = true`, `anon_read = false` y `account_read = true`.
-3. En **Authentication → URL Configuration → Redirect URLs** incluye el origen que estés usando, por ejemplo `http://localhost:5173` o `http://localhost:5182`. Agrega la URL de producción cuando publiques.
-4. En Workout pulsa **Modo local → Crear cuenta**. Usa correo y contraseña y confirma el correo si se solicita. Si ya tienes una cuenta en este proyecto, usa **Iniciar sesión**.
-5. Si la cuenta está vacía y ya guardaste cambios locales, elige **Importar mis datos** para copiarlos o **Empezar de cero** para crear un diario independiente. El perfil local se mantiene aparte al salir. Haz la importación en el navegador en que entrenaste.
+3. Comprueba que el proveedor de correo esté habilitado en **Authentication**. Para que los enlaces de confirmación y recuperación vuelvan a Workout, incluye el origen de Vite en **Authentication → URL Configuration → Redirect URLs**, por ejemplo `http://localhost:5182`. Agrega la URL de producción cuando publiques.
+4. Entra con tu cuenta de Workout. Si tu cuenta está vacía y usaste la versión anterior sin iniciar sesión, puedes elegir **Importar mis datos** o **Empezar de cero**. La importación requiere el mismo navegador, dirección y puerto que usabas antes. Una vez importado, el diario anterior queda asociado a esa cuenta.
 
 Si ya usabas la tabla anterior, deja que termine la sincronización y cierra las pestañas de la versión antigua antes de ejecutar el SQL. Si existe `public.workout_entries`, el script copia sus datos y mueve la tabla original a `workout_archive.workout_entries`. Solo queda disponible para administración. Una falla durante la conversión revierte la transacción. El archivo `001_workout.sql` bajo `tests/fixtures` se usa exclusivamente en las pruebas. Para una instalación nueva basta el archivo 002.
 
@@ -55,8 +58,8 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-Las pruebas usan PGlite para ejecutar el SQL en PostgreSQL local con roles simulados de Supabase Auth. Verifican la instalación nueva, la migración desde la tabla anterior, el aislamiento de dos cuentas, la recuperación del borrador y el envío de cambios con el SDK de Supabase. El transporte de prueba dirige las llamadas a la base en memoria. No requiere credenciales ni accede al proyecto real.
+Las pruebas de acceso simulan las respuestas de Supabase Auth al iniciar, restaurar y cerrar sesión, cambiar de cuenta y recuperar la contraseña. Las pruebas de base de datos usan PGlite para ejecutar el SQL en PostgreSQL local con roles simulados. Verifican la instalación nueva, la migración desde la tabla anterior, el aislamiento de dos cuentas, la recuperación del borrador y el envío de cambios con el SDK de Supabase. Las pruebas no requieren credenciales ni acceden al proyecto real.
 
-Publica el contenido de `dist` en un sitio HTTPS con redirección de las rutas de la aplicación a `/index.html`. Para instalar en el móvil, abre el menú del navegador y usa **Instalar aplicación** o **Agregar a pantalla de inicio**. La versión de producción prepara una caché de la interfaz al cargarla por primera vez. Las respuestas de Supabase quedan fuera de esa caché. El registro y el acceso inicial a una cuenta requieren conexión.
+Publica el contenido de `dist` en un sitio HTTPS con redirección de las rutas de la aplicación a `/index.html`. Para instalar en el móvil, abre el menú del navegador y usa **Instalar aplicación** o **Agregar a pantalla de inicio**. La versión de producción prepara una caché de la interfaz al cargarla por primera vez. Las respuestas de Supabase quedan fuera de esa caché. Si pierdes conexión con el diario abierto, puedes seguir registrando cambios. Espera a recuperar internet antes de recargar.
 
 Las fotos, su procedencia y las instrucciones de generación están en [docs/imagenes.md](docs/imagenes.md).

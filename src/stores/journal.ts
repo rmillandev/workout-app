@@ -5,25 +5,33 @@ import { loadRemote, sendRemote } from '../services/records'
 import { supabase } from '../services/supabase'
 import { initialCache, mergePending, type Cache } from '../utils/records'
 
-type Status = 'loading' | 'local' | 'saving' | 'ready' | 'error' | 'setup' | 'import' | 'storage'
+type Status =
+  'loading' | 'signedOut' | 'saving' | 'ready' | 'error' | 'setup' | 'import' | 'storage'
 type State = { journal: Journal; status: Status; user: User | null; cache: Cache | null }
 export const useJournal = create<State>(() => ({
-  journal: initialJournal(),
+  journal: initialJournal(''),
   status: 'loading',
   user: null,
   cache: null,
 }))
-const key = (user: User | null) => 'workout.v1.' + (user?.id ?? 'local')
+const key = (user: User) => 'workout.v1.' + user.id
+const legacyKey = 'workout.v1.local'
+const legacyOwner = legacyKey + '.owner'
 let timer: number
 let generation = 0
 let uploading = false
 
-function read(user: User | null): Cache | null {
-  const json = localStorage.getItem(key(user))
+function read(storageKey: string): Cache | null {
+  const json = localStorage.getItem(storageKey)
   return json ? JSON.parse(json) : null
+}
+function canImport(user: User) {
+  const owner = localStorage.getItem(legacyOwner)
+  return (!owner || owner === user.id) && localStorage.getItem(legacyKey) !== null
 }
 function save(cache: Cache, status: Status) {
   const { user } = useJournal.getState()
+  if (!user) return
   try {
     localStorage.setItem(key(user), JSON.stringify(cache))
   } catch {
@@ -58,28 +66,42 @@ export async function flush() {
   }
 }
 export function initialize(importLocal: boolean) {
-  const { journal } = useJournal.getState()
-  const initial = importLocal ? (read(null)?.journal ?? journal) : journal
-  save(initialCache(initial), 'saving')
+  const { journal, user, status } = useJournal.getState()
+  if (!user || (importLocal && status !== 'import')) return
+  let cache = initialCache(journal)
+  if (importLocal) {
+    try {
+      // Otra pestaña pudo completar la importación durante la confirmación.
+      if (!canImport(user)) return void openJournal(user)
+      const legacy = read(legacyKey)
+      if (!legacy) throw new Error('Diario local no disponible')
+      cache = initialCache(legacy.journal)
+      localStorage.setItem(legacyOwner, user.id)
+    } catch {
+      useJournal.setState({ status: 'storage' })
+      return
+    }
+  }
+  save(cache, 'saving')
   schedule()
 }
-export async function openJournal(user: User | null) {
+export function closeJournal() {
+  generation++
+  uploading = false
+  window.clearTimeout(timer)
+  useJournal.setState({ journal: initialJournal(''), user: null, cache: null, status: 'signedOut' })
+}
+export async function openJournal(user: User) {
   const token = ++generation
   uploading = false
   window.clearTimeout(timer)
-  const journal = initialJournal(
-    user ? user.email?.split('@')[0].slice(0, 30) || 'Atleta' : 'Ronald',
-  )
+  const journal = initialJournal(user.email?.split('@')[0].slice(0, 30) || 'Atleta')
   useJournal.setState({ journal, status: 'loading', user, cache: null })
   let local: Cache | null
   try {
-    local = read(user)
+    local = read(key(user))
   } catch {
     useJournal.setState({ status: 'storage' })
-    return
-  }
-  if (!user) {
-    useJournal.setState({ journal: local?.journal ?? journal, cache: local, status: 'local' })
     return
   }
   try {
@@ -90,7 +112,7 @@ export async function openJournal(user: User | null) {
       if (local) {
         save(initialCache(local.journal), 'saving')
         schedule()
-      } else if (read(null)) useJournal.setState({ status: 'import' })
+      } else if (canImport(user)) useJournal.setState({ status: 'import' })
       else initialize(false)
       return
     }
@@ -106,17 +128,19 @@ export async function openJournal(user: User | null) {
 }
 export function retry() {
   const { cache, user, status } = useJournal.getState()
+  if (!user) return
   if (status === 'storage' && cache) {
-    save(cache, user ? (cache.pending.length ? 'saving' : 'ready') : 'local')
-    if (user) void flush()
+    save(cache, cache.pending.length ? 'saving' : 'ready')
+    void flush()
   } else if (cache?.pending.length) void flush()
   else void openJournal(user)
 }
 function commit(change: Partial<Journal>, ids: string[]) {
   const { journal, user, cache } = useJournal.getState()
-  const pending = user ? [...new Set([...(cache?.pending ?? []), ...ids])] : []
-  save({ journal: { ...journal, ...change }, pending }, user ? 'saving' : 'local')
-  if (user) schedule()
+  if (!user || !cache) return
+  const pending = [...new Set([...cache.pending, ...ids])]
+  save({ journal: { ...journal, ...change }, pending }, 'saving')
+  schedule()
 }
 export const updatePlan = (plan: Partial<Omit<Plan, 'library'>>) =>
   commit({ plan: { ...useJournal.getState().journal.plan, ...plan } }, Object.keys(plan))

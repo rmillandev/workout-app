@@ -12,7 +12,6 @@ import {
 import {
   ChartNoAxesCombined,
   ChevronDown,
-  Cloud,
   CloudCheck,
   Dumbbell,
   History as HistoryIcon,
@@ -20,7 +19,7 @@ import {
   LayoutGrid,
 } from 'lucide-react'
 import { close, show, useOverlay } from './stores/overlay'
-import { flush, initialize, openJournal, retry, useJournal } from './stores/journal'
+import { closeJournal, flush, initialize, openJournal, retry, useJournal } from './stores/journal'
 import { dateKey } from './utils/workout'
 import { supabase } from './services/supabase'
 import { Confirm } from './components/UI'
@@ -31,6 +30,8 @@ import History from './pages/History'
 import Training from './pages/Training'
 import { EntryDetail, LogForm } from './features/Logs'
 import { Profile } from './features/Profile'
+import { SignOut } from './features/SignOut'
+import { watchSession, type Access } from './services/session'
 import './App.css'
 
 const Account = lazy(() => import('./features/Account').then((m) => ({ default: m.Account })))
@@ -53,8 +54,6 @@ function Dialogs() {
     return <EntryDetail entry={dialog.entry} />
   }
   switch (dialog) {
-    case 'auth':
-      return <Account />
     case 'profile':
       return <Profile />
     case 'new':
@@ -99,7 +98,7 @@ function Shell() {
     return () => window.clearInterval(timer)
   }, [])
   const problem = status === 'error' || status === 'setup' || status === 'storage'
-  if (status === 'loading')
+  if (!user || status === 'loading')
     return (
       <p className="centered" role="status">
         Cargando tu diario…
@@ -118,6 +117,7 @@ function Shell() {
             Importar mis datos
           </button>
         </div>
+        <SignOut />
       </div>
     )
   return (
@@ -142,18 +142,13 @@ function Shell() {
           <div className="account">
             <button
               className="cloud"
-              onClick={() => show(user ? 'profile' : 'auth')}
-              aria-label={user ? 'Estado de la cuenta' : 'Modo local. Iniciar sesión'}
+              onClick={() => show('profile')}
+              aria-label="Estado de la cuenta"
+              disabled={problem && !cache}
             >
-              {user ? <CloudCheck size={19} /> : <Cloud size={19} />}
+              <CloudCheck size={19} />
               <span>
-                {user
-                  ? status === 'saving'
-                    ? 'Guardando…'
-                    : problem
-                      ? 'Pendiente'
-                      : 'Sincronizado'
-                  : 'Modo local'}
+                {status === 'saving' ? 'Guardando…' : problem ? 'Pendiente' : 'Sincronizado'}
               </span>
             </button>
             <button
@@ -181,14 +176,7 @@ function Shell() {
             <button className="text-btn" onClick={retry}>
               Reintentar
             </button>
-            {user && !cache && (
-              <button
-                className="text-btn"
-                onClick={() => void supabase?.auth.signOut({ scope: 'local' })}
-              >
-                Volver al modo local
-              </button>
-            )}
+            {!cache && <SignOut />}
           </div>
         )}
         {(!problem || cache) && (
@@ -220,30 +208,51 @@ function Shell() {
 }
 
 export default function App() {
+  const [access, setAccess] = useState<Access>({ screen: 'checking' })
   useEffect(() => {
-    let current: string | undefined
-    const auth = supabase?.auth.onAuthStateChange((_, session) => {
-      const id = session?.user.id ?? 'guest'
-      if (current === id) return
-      current = id
+    const stop = watchSession(supabase, (next) => {
       close()
-      void openJournal(session?.user ?? null)
+      if (next.screen === 'journal') void openJournal(next.user)
+      else closeJournal()
+      setAccess(next)
     })
-    if (!supabase) void openJournal(null)
     const reconnect = () => {
       if (useJournal.getState().status === 'error') retry()
     }
     window.addEventListener('online', reconnect)
     window.addEventListener('pagehide', flush)
     return () => {
-      auth?.data.subscription.unsubscribe()
+      stop?.()
       window.removeEventListener('online', reconnect)
       window.removeEventListener('pagehide', flush)
     }
   }, [])
+  const checking = (
+    <p role="status" className="centered">
+      Comprobando sesión…
+    </p>
+  )
+  if (access.screen === 'checking') return checking
+  if (access.screen === 'unavailable')
+    return (
+      <main className="centered panel">
+        <h1>Conexión pendiente</h1>
+        <p className="my-5">No se pudo verificar tu sesión. Revisa tu conexión a internet.</p>
+        <button className="btn" onClick={() => window.location.reload()}>
+          Reintentar
+        </button>
+        <SignOut />
+      </main>
+    )
+  if (access.screen !== 'journal')
+    return (
+      <Suspense fallback={checking}>
+        <Account key={access.screen} recovery={access.screen === 'recovery'} />
+      </Suspense>
+    )
   return (
     <BrowserRouter>
-      <Shell />
+      <Shell key={access.user.id} />
     </BrowserRouter>
   )
 }
