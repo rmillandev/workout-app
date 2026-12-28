@@ -8,7 +8,7 @@ export type Routine = {
   id: string
   name: string
   days: number[]
-  cover: number
+  cover: number // Campo obligatorio del esquema existente de Supabase.
   exercises: Target[]
 }
 export type Profile = { name: string; unit: Unit; rest: number; goal: number }

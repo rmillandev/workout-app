@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Copy, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
 import { days, type Routine } from '../utils/workout'
 import { updatePlan, useJournal } from '../stores/journal'
 import { close, show } from '../stores/overlay'
@@ -141,23 +141,6 @@ export function RoutineEditor({ routine }: { routine?: Routine }) {
             onChange={(e) => change({ name: e.target.value })}
           />
         </label>
-        <fieldset>
-          <legend>Portada</legend>
-          <div className="covers">
-            {['Pecho', 'Espalda', 'Piernas', 'Hombros', 'Barra', 'Bíceps'].map((name, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={name}
-                aria-pressed={draft.cover === i}
-                onClick={() => change({ cover: i })}
-              >
-                <img src={'/images/' + i + '.webp'} alt="" />
-                {draft.cover === i && <Check size={17} />}
-              </button>
-            ))}
-          </div>
-        </fieldset>
         <fieldset>
           <legend>Días de entrenamiento</legend>
           <div className="day-choices">

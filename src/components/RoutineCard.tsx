@@ -5,8 +5,7 @@ import { show } from '../stores/overlay'
 export default function RoutineCard({ routine: r }: { routine: Routine }) {
   return (
     <button className="routine-card" onClick={() => show({ routine: r })}>
-      <img src={'/images/' + r.cover + '.webp'} alt="" />
-      <span className="day-badge">
+      <span className="routine-days">
         {r.days.length === 1
           ? days[r.days[0]]
           : r.days.map((day) => days[day].slice(0, 2)).join(' · ') || 'Flexible'}

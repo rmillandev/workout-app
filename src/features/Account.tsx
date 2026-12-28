@@ -109,137 +109,128 @@ export function Account({ recovery }: { recovery: boolean }) {
   })
   return (
     <main className="access-page">
-      <div className="access-photo">
+      <section className="access-content" aria-labelledby="access-title">
         <div className="brand">
           <img src="/favicon.svg" alt="" />
           WORKOUT
         </div>
-        <div className="access-motto" aria-hidden="true">
-          Cada serie
-          <br />
-          <span>cuenta.</span>
-        </div>
-      </div>
-      <section className="access-panel" aria-labelledby="access-title">
-        <div className="access-content">
-          <h1 id="access-title">
-            {title}
-            <span className="accent">.</span>
-          </h1>
-          <p>{description}</p>
-          <form onSubmit={submit} noValidate aria-busy={isSubmitting}>
-            {mode !== 'reset' && (
-              <div>
-                <label htmlFor="login-email">Correo electrónico</label>
-                <div className="access-input">
-                  <Mail aria-hidden="true" />
-                  <input
-                    id="login-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="tu@correo.com"
-                    required
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    readOnly={isSubmitting}
-                    aria-invalid={!!errors.email}
-                    aria-describedby={errors.email ? 'email-error' : undefined}
-                    {...register('email')}
-                  />
-                </div>
-                {errors.email && (
-                  <p id="email-error" role="alert">
-                    {errors.email.message}
-                  </p>
-                )}
+        <h1 id="access-title">
+          {title}
+          <span className="accent">.</span>
+        </h1>
+        <p>{description}</p>
+        <form onSubmit={submit} noValidate aria-busy={isSubmitting}>
+          {mode !== 'reset' && (
+            <div>
+              <label htmlFor="login-email">Correo electrónico</label>
+              <div className="access-input">
+                <Mail aria-hidden="true" />
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="tu@correo.com"
+                  required
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  readOnly={isSubmitting}
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? 'email-error' : undefined}
+                  {...register('email')}
+                />
               </div>
-            )}
-            {mode !== 'forgot' && (
-              <div>
-                <label htmlFor="login-password">
-                  {mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}
-                </label>
-                <div className="access-input">
-                  <LockKeyhole aria-hidden="true" />
-                  <input
-                    id="login-password"
-                    type={visible ? 'text' : 'password'}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    placeholder={mode === 'login' ? 'Tu contraseña' : 'Mínimo 8 caracteres'}
-                    required
-                    readOnly={isSubmitting}
-                    aria-invalid={!!errors.password}
-                    aria-describedby={errors.password ? 'password-error' : undefined}
-                    {...register('password')}
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    onClick={() => setVisible(!visible)}
-                  >
-                    {visible ? <EyeOff /> : <Eye />}
-                  </button>
-                </div>
-                {errors.password && (
-                  <p id="password-error" role="alert">
-                    {errors.password.message}
-                  </p>
-                )}
-              </div>
-            )}
-            {mode === 'login' && (
-              <button
-                type="button"
-                className="text-btn forgot"
-                disabled={isSubmitting}
-                onClick={() => switchMode('forgot')}
-              >
-                ¿Olvidaste tu contraseña?
-              </button>
-            )}
-            {message && <p role="status">{message}</p>}
-            {error && <p role="alert">{error}</p>}
-            {!supabase && (
-              <p role="alert">
-                No se puede iniciar sesión. Revisa la configuración de Supabase en .env.local.
-              </p>
-            )}
-            {!online && (
-              <p role="status">Sin conexión. Vuelve a conectarte para acceder a tu cuenta.</p>
-            )}
-            <button className="btn" type="submit" disabled={isSubmitting || !supabase || !online}>
-              {isSubmitting ? 'Un momento…' : action}
-              <ArrowRight size={19} />
-            </button>
-          </form>
-          <div className="access-foot">
-            {mode === 'reset' ? (
-              <SignOut />
-            ) : (
-              <>
-                {mode === 'login'
-                  ? '¿No tienes cuenta?'
-                  : mode === 'signup'
-                    ? '¿Ya tienes cuenta?'
-                    : ''}
+              {errors.email && (
+                <p id="email-error" role="alert">
+                  {errors.email.message}
+                </p>
+              )}
+            </div>
+          )}
+          {mode !== 'forgot' && (
+            <div>
+              <label htmlFor="login-password">
+                {mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}
+              </label>
+              <div className="access-input">
+                <LockKeyhole aria-hidden="true" />
+                <input
+                  id="login-password"
+                  type={visible ? 'text' : 'password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  placeholder={mode === 'login' ? 'Tu contraseña' : 'Mínimo 8 caracteres'}
+                  required
+                  readOnly={isSubmitting}
+                  aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                  {...register('password')}
+                />
                 <button
-                  className="text-btn"
                   type="button"
-                  disabled={isSubmitting}
-                  onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+                  className="icon-btn"
+                  aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  onClick={() => setVisible(!visible)}
                 >
-                  {mode === 'login'
-                    ? 'Crear cuenta'
-                    : mode === 'forgot'
-                      ? 'Volver a iniciar sesión'
-                      : 'Iniciar sesión'}
+                  {visible ? <EyeOff /> : <Eye />}
                 </button>
-              </>
-            )}
-          </div>
-          {mode === 'login' && <InstallApp />}
+              </div>
+              {errors.password && (
+                <p id="password-error" role="alert">
+                  {errors.password.message}
+                </p>
+              )}
+            </div>
+          )}
+          {mode === 'login' && (
+            <button
+              type="button"
+              className="text-btn forgot"
+              disabled={isSubmitting}
+              onClick={() => switchMode('forgot')}
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+          )}
+          {message && <p role="status">{message}</p>}
+          {error && <p role="alert">{error}</p>}
+          {!supabase && (
+            <p role="alert">
+              No se puede iniciar sesión. Revisa la configuración de Supabase en .env.local.
+            </p>
+          )}
+          {!online && (
+            <p role="status">Sin conexión. Vuelve a conectarte para acceder a tu cuenta.</p>
+          )}
+          <button className="btn" type="submit" disabled={isSubmitting || !supabase || !online}>
+            {isSubmitting ? 'Un momento…' : action}
+            <ArrowRight size={19} />
+          </button>
+        </form>
+        <div className="access-foot">
+          {mode === 'reset' ? (
+            <SignOut />
+          ) : (
+            <>
+              {mode === 'login'
+                ? '¿No tienes cuenta?'
+                : mode === 'signup'
+                  ? '¿Ya tienes cuenta?'
+                  : ''}
+              <button
+                className="text-btn"
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+              >
+                {mode === 'login'
+                  ? 'Crear cuenta'
+                  : mode === 'forgot'
+                    ? 'Volver a iniciar sesión'
+                    : 'Iniciar sesión'}
+              </button>
+            </>
+          )}
         </div>
+        {mode === 'login' && <InstallApp />}
       </section>
     </main>
   )

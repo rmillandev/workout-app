@@ -42,8 +42,8 @@ Los cambios se guardan primero en el navegador y se envían después. Si la cone
 
 ## Entrenar
 
-- En **Rutinas**, pulsa una tarjeta y el lápiz para personalizarla. También puedes duplicarla, cambiar su portada, elegir varios días y ajustar las series, repeticiones y el orden de los ejercicios. Sin días asignados queda disponible para cuando la necesites.
-- En **Inicio**, selecciona un día para revisar su rutina. Iniciar desde otro día abre una sesión para hoy. La duración de la portada es aproximada. Si hay varias rutinas ese día puedes elegir cuál comenzar.
+- En **Rutinas**, selecciona una rutina y pulsa el lápiz para personalizarla. También puedes duplicarla, elegir varios días y ajustar las series, repeticiones y el orden de los ejercicios. Sin días asignados queda disponible para cuando la necesites.
+- En **Inicio**, selecciona un día para revisar su rutina. Iniciar desde otro día abre una sesión para hoy. La duración indicada es aproximada. Si hay varias rutinas ese día puedes elegir cuál comenzar.
 - En una sesión, indica el peso y las repeticiones. Usa 0 para peso corporal. Marca cada serie al terminar. Desmárcala para corregirla. Solo cuentan las series marcadas. Puedes agregar o quitar ejercicios sin cambiar la rutina original.
 - En el perfil, cambia el nombre, la meta de gimnasio, la unidad de peso o el descanso. Un descanso de 0 segundos desactiva el temporizador. La sesión ya iniciada conserva su unidad.
 - En **Historial**, elige una fecha para ver sus registros. En **Progreso** compara el peso máximo de cada ejercicio, el volumen por sesión (suma de peso por repeticiones), el peso corporal y las distancias de trote.
@@ -61,7 +61,7 @@ Al abrir Workout desde su icono, la app usa una ventana independiente y oculta e
 
 ### Conexión y actualizaciones
 
-La primera carga requiere internet. La versión de producción guarda la interfaz, las fuentes y las imágenes en una caché por versión. El service worker excluye las respuestas de Supabase. Si pierdes conexión con el diario abierto, puedes seguir entrenando. Workout conserva los cambios en este dispositivo y reintenta el envío al recuperar la conexión. Espera a ver **Sincronizado** antes de cambiar de dispositivo.
+La primera carga requiere internet. La versión de producción guarda la interfaz, las fuentes y los iconos en una caché por versión. El service worker excluye las respuestas de Supabase. Si pierdes conexión con el diario abierto, puedes seguir entrenando. Workout conserva los cambios en este dispositivo y reintenta el envío al recuperar la conexión. Espera a ver **Sincronizado** antes de cambiar de dispositivo.
 
 Abrir o recargar Workout sin conexión permite ver la interfaz. Para entrar en el diario, Supabase tiene que verificar la sesión en línea. Si aparece una versión antigua o el aviso de actualización, termina tu entrenamiento, cierra todas las ventanas y pestañas de Workout y vuelve a abrir la app.
 
@@ -81,5 +81,3 @@ Las pruebas de la PWA comprueban el manifiesto, los iconos, el flujo de instalac
 Para probar la PWA en este equipo, abre `http://localhost:4182` después de compilar. El comando `npm.cmd run build` genera `dist/sw.js` en el paso `postbuild`. El servidor de desarrollo evita registrar el service worker para que los cambios de código aparezcan al instante.
 
 Para instalarla desde el teléfono, publica el contenido de `dist` en la raíz de un sitio HTTPS. Sirve `/sw.js` y `/manifest.webmanifest` como archivos estáticos, permite revalidar `/sw.js` y dirige las rutas de la aplicación a `/index.html`. Agrega el origen HTTPS a las URL de redirección de Supabase. La dirección `localhost` del computador solo funciona en ese equipo.
-
-Las fotos, su procedencia y las instrucciones de generación están en [docs/imagenes.md](docs/imagenes.md).
